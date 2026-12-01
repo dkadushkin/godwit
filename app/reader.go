@@ -1647,6 +1647,23 @@ func (p *mailPage) titleActions(c *ui.Context) {
 		kit.GroupDivider(c).Margin(0, th.Space(1.5))
 		ui.Row(c).Gap(th.Space(0.5)).AlignItems(ui.Center).Children(func() {
 			kit.ButtonGroup(c, file...)
+			kit.IconButton(c, "sparkles", i18n.T("reader.agents"), kit.ButtonOpts{Variant: kit.Ghost}).TextColor(t.Foreground).Menu(func(m *ui.Menu) {
+				if len(r.msgs) == 0 {
+					return
+				}
+				msg := r.msgs[len(r.msgs)-1]
+				link := ""
+				if m.Item(i18n.T("reader.agents.claude")).Icon(menuIcon("sparkles")).Chosen() {
+					link = claudeLink(msg)
+				}
+				if m.Item(i18n.T("reader.agents.codex")).Icon(menuIcon("sparkles")).Chosen() {
+					link = codexLink(msg)
+				}
+				if link != "" {
+					a := r.p.a
+					a.do(func(context.Context) error { return a.plat.OpenURL(link) }, a.toastErr)
+				}
+			})
 			kit.IconButton(c, "ellipsis", i18n.T("reader.more"), kit.ButtonOpts{Variant: kit.Ghost}).TextColor(t.Foreground).Menu(func(m *ui.Menu) {
 				if m.Item(i18n.T("reader.save")).Icon(menuIcon("save")).Chosen() {
 					r.saveMail()

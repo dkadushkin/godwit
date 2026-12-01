@@ -2541,3 +2541,32 @@ func TestReaderAttachmentsStagedForDrag(t *testing.T) {
 		}
 	}
 }
+
+func TestReaderAgents(t *testing.T) {
+	for _, tc := range []struct{ agent, prefix string }{
+		{"claude", "claude://code/new?q="},
+		{"codex", "codex://new?prompt="},
+	} {
+		t.Run(tc.agent, func(t *testing.T) {
+			h, accs := mailHarness(t, nil, "alice@example.com")
+			acc := accs[0]
+			m := h.deliverOne(acc, coretest.Msg("bob@example.com", acc.Email, "Agent Test", "Body contents here"))
+			h.openThread(m.ThreadID)
+			h.seeBody(m.ID)
+			h.click(i18n.T("reader.agents"))
+			if err := h.tt.ChooseMenuItem(i18n.T("reader.agents." + tc.agent)); err != nil {
+				t.Fatalf("%v; menu %q", err, h.tt.Menu())
+			}
+			h.drain()
+			link := h.callArg("OpenURL")
+			encoded, ok := strings.CutPrefix(link, tc.prefix)
+			if !ok {
+				t.Fatalf("unexpected link: %q", link)
+			}
+			prompt, err := url.QueryUnescape(encoded)
+			if err != nil || !strings.Contains(prompt, fmt.Sprintf("message_id=%d, thread_id=%d.", m.ID, m.ThreadID)) {
+				t.Fatalf("unexpected prompt: %q, %v", prompt, err)
+			}
+		})
+	}
+}
